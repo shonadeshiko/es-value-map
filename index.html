@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生態系サービスの価値の地図</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* 入口ページ。地域ごとの地図と、出典・計算方法への案内だけを置く */
+:root {
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #1d2420; --muted: #5d6862; --line: #d6dbd5; --accent: #2f6b4f;
+  --font-display: "Zen Kaku Gothic New", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #151a17; --panel: #1c2320; --ink: #e6ebe7; --muted: #9aa69f; --line: #2f3833; --accent: #7cc4a0; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #151a17; --panel: #1c2320; --ink: #e6ebe7; --muted: #9aa69f; --line: #2f3833; --accent: #7cc4a0; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.75; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; display: flex; flex-direction: column; gap: 24px; }
+h1 { font-family: var(--font-display); font-size: 26px; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 18px; margin: 0 0 6px; }
+p { margin: 0 0 8px; }
+.muted { color: var(--muted); font-size: 13px; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-block; text-decoration: none; font-weight: 500; border: 1px solid var(--accent); border-radius: 6px; padding: 4px 14px; }
+.btn.main { background: var(--accent); color: var(--panel); }
+.soon { opacity: .65; border-left-color: var(--line); }
+footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>生態系サービスの価値の地図</h1>
+    <p class="muted">自然がもたらすもの（NCP）を、標準地域メッシュ250mで、金額・物量・指数ごとに地図にしたものです。研究の技術検証段階の値で、係数に仮置きを含みます。</p>
+  </header>
+  <section class="card">
+    <h2>東京都</h2>
+    <p>食料・材料・炭素の年あたりの金額、洪水の被害額（想定最大規模の1回分、年平均）、NCP別の指標、優先度の区分など19レイヤー。</p>
+    <div class="links"><a class="btn main" href="tokyo/">地図を開く</a><a class="btn" href="tokyo/methods.html">出典と計算方法</a></div>
+  </section>
+  <section class="card soon">
+    <h2>千葉県・大阪府</h2>
+    <p>準備中です。</p>
+  </section>
+  <section>
+    <h2>使うときの注意</h2>
+    <p>評価のしかた（市場価格・社会的費用・被害額）や時間の基準（年あたり・1回分）が違う金額は、足し合わせないでください。順位や区分は都道府県内での相対値です。各レイヤーの出典と計算方法は、地域ごとの「出典と計算方法」のページにあります。</p>
+  </section>
+  <footer>
+    <p>JAXA高解像度土地利用土地被覆図、国土数値情報（国土交通省）、国勢調査ほか（総務省統計局）、農林水産省の統計、国土交通省「治水経済調査マニュアル」、InVEST 3.19.0、地理院タイルほかを加工して作成。2026年12月。</p>
+  </footer>
+</div>
+</body>
+</html>
