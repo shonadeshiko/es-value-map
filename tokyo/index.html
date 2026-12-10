@@ -4,35 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>東京の生態系サービス地図</title>
-<meta name="claude:search" content="東京都の250mメッシュで、生態系サービスの金額・物量・指数をレイヤーごとに切り替えて見る地図。左の一覧でレイヤーを選び、凡例と、セルをクリックしたときの値を確認する。食料・材料・炭素の年あたりの金額、洪水被害額、NCP別の指標、優先度の区分を扱う。GIS風のレイヤービューア。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-/* 地図が主役。左に層の一覧・凡例・セル情報を縦に並べる計器盤のような配置 */
+/* 地図が主役。左に層の一覧・凡例・セル情報。配信はPMTiles(縮小時はH3、拡大時は250mメッシュ) */
 :root {
-  --bg: #f4f5f2;
-  --panel: #ffffff;
-  --ink: #1d2420;
-  --muted: #5d6862;
-  --line: #d6dbd5;
-  --accent: #2f6b4f;
-  --map-bg: #e9ece6;
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #1d2420; --muted: #5d6862; --line: #d6dbd5; --accent: #2f6b4f; --map-bg: #e9ece6;
   --font-display: "Zen Kaku Gothic New", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
   --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #151a17; --panel: #1c2320; --ink: #e6ebe7; --muted: #9aa69f; --line: #2f3833; --accent: #7cc4a0; --map-bg: #202824;
-    color-scheme: dark;
-  }
+  :root:not([data-theme="light"]) { --bg: #151a17; --panel: #1c2320; --ink: #e6ebe7; --muted: #9aa69f; --line: #2f3833; --accent: #7cc4a0; --map-bg: #202824; color-scheme: dark; }
 }
-:root[data-theme="dark"] {
-  --bg: #151a17; --panel: #1c2320; --ink: #e6ebe7; --muted: #9aa69f; --line: #2f3833; --accent: #7cc4a0; --map-bg: #202824;
-  color-scheme: dark;
-}
+:root[data-theme="dark"] { --bg: #151a17; --panel: #1c2320; --ink: #e6ebe7; --muted: #9aa69f; --line: #2f3833; --accent: #7cc4a0; --map-bg: #202824; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.55; }
@@ -40,18 +27,21 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 h1 { font-family: var(--font-display); font-size: 20px; margin: 0; text-wrap: balance; }
 .sub { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+a.link { color: var(--accent); font-weight: 500; }
+a.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#layers { display: flex; flex-direction: column; gap: 14px; }
 .grp { display: flex; flex-direction: column; gap: 2px; }
-.grp h2 { font-family: var(--font-display); font-size: 12.5px; letter-spacing: .02em; color: var(--muted); margin: 0 0 4px; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.grp h2 { font-family: var(--font-display); font-size: 12.5px; color: var(--muted); margin: 0 0 4px; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
 .grp label { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; align-items: start; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
 .grp label:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.grp label.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .grp input { margin: 3px 0 0; accent-color: var(--accent); }
 .grp input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.grp label.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .tag { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; white-space: nowrap; }
 .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .card h3 { margin: 0; font-size: 13px; font-family: var(--font-display); }
 .meta { display: flex; flex-wrap: wrap; gap: 4px; }
-.pill { font-size: 11px; border-radius: 4px; padding: 1px 6px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--ink); }
+.pill { font-size: 11px; border-radius: 4px; padding: 1px 6px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .pill.warn { background: color-mix(in srgb, #c0392b 16%, transparent); }
 .note { font-size: 12px; color: var(--muted); margin: 0; }
 .legend { display: flex; flex-direction: column; gap: 3px; font-variant-numeric: tabular-nums; font-size: 12px; }
@@ -62,26 +52,21 @@ h1 { font-family: var(--font-display); font-size: 20px; margin: 0; text-wrap: ba
 #info table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 #info td { padding: 2px 0; border-bottom: 1px dotted var(--line); vertical-align: top; }
 #info td:last-child { text-align: right; padding-left: 8px; white-space: nowrap; }
-#map { height: 100%; background: var(--map-bg); }
-.leaflet-container { background: var(--map-bg); font-family: var(--font-body); }
-.leaflet-tooltip { font-family: var(--font-body); font-size: 12px; }
-.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); }
-.leaflet-popup-content { margin: 10px 14px; font-family: var(--font-body); font-size: 13px; line-height: 1.5; min-width: 220px; }
+.mapwrap { position: relative; min-width: 0; }
+#map { position: absolute; inset: 0; background: var(--map-bg); }
+.zoomhint { position: absolute; left: 10px; bottom: 28px; z-index: 2; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: 12px; color: var(--muted); }
+.readout { position: absolute; z-index: 3; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 12px; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgba(0,0,0,.12); white-space: nowrap; display: none; }
+.maplibregl-popup-content { background: var(--panel); color: var(--ink); font-family: var(--font-body); font-size: 13px; line-height: 1.5; padding: 10px 14px; min-width: 220px; }
 .pp-name { font-weight: 700; font-family: var(--font-display); }
 .pp-val { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0 4px; }
 .pp-sub { color: var(--muted); font-size: 11.5px; }
 .pp-btn { margin-top: 6px; font: inherit; font-size: 12px; color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 5px; padding: 2px 10px; cursor: pointer; }
-.pp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.readout { position: absolute; z-index: 600; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 12px; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgba(0,0,0,.12); white-space: nowrap; display: none; }
+.status { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 12px; }
 footer { font-size: 11px; color: var(--muted); }
-a.link { color: var(--accent); font-weight: 500; }
-a.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 footer p { margin: 0 0 4px; }
-.status { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 500; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 12px; }
-.mapwrap { position: relative; min-width: 0; }
 @media (max-width: 760px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; }
-  aside { border-right: 0; border-bottom: 1px solid var(--line); order: 2; }
+  .app { grid-template-columns: 1fr; grid-template-rows: 70vh auto; height: auto; }
+  aside { border-right: 0; border-top: 1px solid var(--line); order: 2; }
   .mapwrap { order: 1; height: 70vh; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -92,11 +77,11 @@ footer p { margin: 0 0 4px; }
   <aside>
     <header>
       <h1>東京の生態系サービス地図</h1>
-      <p class="sub">標準地域メッシュ250m（約28,000セル）。技術検証の値で、係数に仮置きを含みます。評価概念や時間の基準（年／1回）が違う金額は足し合わせません。</p>
-      <p class="sub"><a class="link" href="methods.html">出典と計算方法を見る →</a></p>
+      <p class="sub">縮小すると H3（六角形、等面積）、拡大すると標準地域メッシュ250mで表示します。値は1haあたり（金額・人口・負荷）か、面積で重みをつけた指数です。技術検証の値で、係数に仮置きを含みます。評価概念や時間の基準（年／1回）が違う金額は足し合わせません。</p>
+      <p class="sub"><a class="link" href="methods.html">出典と計算方法を見る →</a>　<a class="link" href="../">一覧へ</a></p>
     </header>
     <div id="layers"></div>
-    <div class="card" id="legendCard">
+    <div class="card">
       <h3 id="lgTitle">凡例</h3>
       <div class="meta" id="lgMeta"></div>
       <div class="legend" id="legend"></div>
@@ -109,135 +94,60 @@ footer p { margin: 0 0 4px; }
       <div id="infoBody"></div>
     </div>
     <footer>
-      <p>出典: JAXA高解像度土地利用土地被覆図、国土数値情報（国土交通省）、国勢調査・経済センサス・住宅・土地統計調査（総務省統計局）、市町村別農業産出額（農林水産省）、治水経済調査マニュアル（国土交通省）、InVEST 3.19.0 ほかを加工して作成。各レイヤーの出典と計算方法は<a class="link" href="methods.html">出典と計算方法</a>のページにまとめています。</p>
-      <p>色は表示中のレイヤーの値の分位で区切っています（色なし=0または値なし）。背景は国土地理院の淡色地図（表示できない環境では市区町村界の線のみ）。</p>
+      <p>出典: JAXA高解像度土地利用土地被覆図、国土数値情報（国土交通省）、国勢調査・経済センサス・住宅・土地統計調査（総務省統計局）、市町村別農業産出額（農林水産省）、治水経済調査マニュアル（国土交通省）、InVEST 3.19.0、地理院タイル（淡色地図）ほかを加工して作成。各レイヤーの詳細は<a class="link" href="methods.html">出典と計算方法</a>。</p>
+      <p>色は、メッシュの値（0を除く）の分位で区切っています（色なし=0または値なし）。H3 は中のメッシュの値を面積で重みづけして集約したものです。</p>
     </footer>
   </aside>
   <div class="mapwrap">
-    <div id="map" role="region" aria-label="東京都の250mメッシュ地図"></div>
-    <div class="status" id="status">データを読み込み中…</div>
+    <div id="map" role="region" aria-label="東京都の生態系サービスの地図"></div>
+    <div class="zoomhint" id="zoomhint"></div>
     <div class="readout" id="readout" aria-hidden="true"></div>
+    <div class="status" id="status">データを読み込み中…</div>
   </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
 <script>
-const DLAT = 7.5 / 3600, DLON = 11.25 / 3600;
+const PMT = "es_tokyo.pmtiles";
 const R = {
-  green: ["#f7fcb9","#d9f0a3","#addd8e","#78c679","#31a354","#006837"],
-  teal: ["#edf8fb","#ccece6","#99d8c9","#66c2a4","#2ca25f","#006d2c"],
-  red: ["#fee5d9","#fcbba1","#fc9272","#fb6a4a","#de2d26","#a50f15"],
-  orange: ["#fff7bc","#fee391","#fec44f","#fe9929","#d95f0e","#993404"],
-  blue: ["#eff3ff","#c6dbef","#9ecae1","#6baed6","#3182bd","#08519c"],
-  purple: ["#f2f0f7","#dadaeb","#bcbddc","#9e9ac8","#756bb1","#54278f"],
-  brown: ["#fff5eb","#fdd0a2","#fdae6b","#fd8d3c","#e6550d","#a63603"],
-  grey: ["#f7f7f7","#d9d9d9","#bdbdbd","#969696","#636363","#252525"]
+  green: ["#f7fcb9","#d9f0a3","#addd8e","#78c679","#31a354","#006837"], teal: ["#edf8fb","#ccece6","#99d8c9","#66c2a4","#2ca25f","#006d2c"],
+  red: ["#fee5d9","#fcbba1","#fc9272","#fb6a4a","#de2d26","#a50f15"], orange: ["#fff7bc","#fee391","#fec44f","#fe9929","#d95f0e","#993404"],
+  blue: ["#eff3ff","#c6dbef","#9ecae1","#6baed6","#3182bd","#08519c"], purple: ["#f2f0f7","#dadaeb","#bcbddc","#9e9ac8","#756bb1","#54278f"],
+  brown: ["#fff5eb","#fdd0a2","#fdae6b","#fd8d3c","#e6550d","#a63603"], grey: ["#f7f7f7","#d9d9d9","#bdbdbd","#969696","#636363","#252525"]
 };
 const QUAD = { 3: ["#d7191c", "守る（高供給×高受益）"], 2: ["#fdae61", "潜在（高供給×低受益）"], 1: ["#4575b4", "強化候補（低供給×高受益）"], 0: ["#c8c8c8", "低×低"] };
-// key, 名前, NCP, 単位, 除数, 評価概念, 時間の基準, 色, 尺度, 注記
-const GROUPS = [
-  ["年あたりの金額", [
-    ["food_value_yen_yr", "食料", "NCP12", "万円/年/セル", 1e4, "市場価格（農業産出額）", "年あたり", "green", "q", "市区町村の農業産出額を耕地面積で配分した値。作物の違いは見ていません。"],
-    ["timber_value_yen_yr", "材料（立木）", "NCP13", "万円/年/セル", 1e4, "市場価格（山元立木価格）", "年あたり", "green", "q", "試算。素材生産量の実績に対して0.70倍（東京）。"],
-    ["carbon_value_yen_yr_main", "炭素フロー", "NCP4", "万円/年/セル", 1e4, "外部費用（SCC 11,845円/tC）", "年あたり", "teal", "q", "森林の年の純吸収×社会的費用。係数は仮置き。"]
-  ]],
-  ["1回分の被害額（想定最大規模・中）", [
-    ["flood_damage_mid_yen", "洪水被害額・居住用", "NCP9", "万円/セル", 1e4, "被害額（被害関数×資産額）", "1回分", "red", "q", "家屋・家庭用品のみ。河川ごとの最大の合算で、同時に起きる単一の事象ではありません。"],
-    ["flood_biz_damage_mid_yen", "洪水被害額・事業所", "NCP9", "万円/セル", 1e4, "被害額（被害関数×資産額）", "1回分", "red", "q", "償却・在庫資産のみ。居住用と足し合わせて見せません。"]
-  ]],
-  ["年平均の被害額（部分値）", [
-    ["flood_ead_mid_yen", "洪水の年平均被害額・居住用", "NCP9", "万円/年/セル", 1e4, "被害額（期待年被害額）", "年あたり", "orange", "q", "荒川・利根川本川・江戸川は元データに入っておらず、東部は空白です（リスクがないという意味ではありません）。"]
-  ]],
-  ["物量・指数（NCP別）", [
-    ["habitat_quality", "生息地質", "NCP1", "0〜1", 1, "指数（InVEST HQ）", "-", "green", "l", "脅威からの距離に基づく相対値。基準状態に対する値ではありません。"],
-    ["pollinator_abundance", "送粉者の豊富さ", "NCP2", "指数", 1, "指数（InVEST Pollination）", "-", "orange", "q", "ハチ相の実測と照合していません。"],
-    ["cooling_dT_C", "冷却量（夜間版）", "NCP4", "℃", 1, "物量（InVEST Urban Cooling）", "-", "blue", "q", "アメダスと衛星の夜間地表面温度で較正。絶対値より相対で読みます。"],
-    ["swy_infil_ratio", "雨水の浸透・保持割合", "NCP6", "0〜1", 1, "指数（1−直接流出/降水）", "-", "blue", "l", "InVEST SWY。洪水緩和寄りの指標です。"],
-    ["n_export_kg_yr", "窒素の河道到達量（負荷）", "NCP7", "kg/年/セル", 1, "物量（InVEST NDR）", "年あたり", "purple", "q", "負荷なので、値が小さいほど水質の調節が効いています。負荷原単位は仮置き。"],
-    ["sed_export_t_yr", "土砂の流出量（負荷）", "NCP8", "t/年/セル", 1, "物量（InVEST SDR）", "年あたり", "brown", "q", "負荷なので、値が小さいほど土砂の保持が効いています。絶対量は引用できません。"],
-    ["pest_control_adjacency", "農地周囲の自然植生割合", "NCP10", "0〜1", 1, "指数（代理指標）", "-", "green", "l", "有害生物の調節の代理。妥当性は未検証。"],
-    ["rl_score_1km", "レッドリスト種のスコア", "NCP14", "スコア（1kmメッシュ）", 1, "指数（環境省RL×GBIF）", "-", "purple", "q", "観察努力と相関します。"],
-    ["green_access_450m", "緑地アクセス（450m以内）", "NCP16", "0〜1", 1, "指数（土地被覆の緑地×距離）", "-", "green", "l", "JAXA土地被覆の緑地クラスで、2ha以上のまとまりから450m以内かどうか（InVEST Urban Coolingの冷却距離に合わせた距離）。"],
-    ["exposed_pop_hazard_any", "ハザードの曝露人口", "NCP9", "人/セル", 1, "物量（洪水・土砂・津波）", "-", "red", "q", "いずれかのハザード区域内の人口。"]
-  ]],
-  ["統合（順位。金額ではない）", [
-    ["quadrant_equal", "優先度の象限（等重み）", "統合", "区分", 1, "順位（東京都内の相対）", "-", "cat", "c", "等重みは規範的な選択の一例。重みを変えると約2〜3割のセルが入れ替わります。"],
-    ["supply_equal", "供給指数（等重み）", "統合", "0〜1", 1, "順位（東京都内の相対）", "-", "teal", "l", "NCP別の地域内順位の加重平均。"]
-  ]],
-  ["基盤", [
-    ["pop_2020", "人口（2020年）", "受益者", "人/セル", 1, "物量（国勢調査）", "2020年", "grey", "q", "500mメッシュを市街地割合で250mに按分。"]
-  ]]
-];
-const META = {}; GROUPS.forEach(([g, ls]) => ls.forEach(l => META[l[0]] = { key: l[0], name: l[1], ncp: l[2], unit: l[3], div: l[4], concept: l[5], time: l[6], ramp: l[7], scale: l[8], note: l[9], group: g }));
+const GROUPS = [["年あたりの金額", ["food", "timber", "carbon"]], ["1回分の被害額（想定最大規模・中）", ["fl_res", "fl_biz"]], ["年平均の被害額（部分値）", ["fl_ead"]],
+  ["物量・指数（NCP別）", ["hq", "poll", "cool", "infil", "nexp", "sed", "pest", "rl", "green", "expo"]], ["統合（順位。金額ではない）", ["quad", "supply"]], ["基盤", ["pop"]]];
+const UNITS = [["h3r7", "H3 解像度7（約5.2km²の六角形）", 5, 9], ["h3r8", "H3 解像度8（約0.74km²の六角形）", 9, 11], ["mesh", "標準地域メッシュ250m", 11, 24]];
+let META = {}, cur = "food", opacity = 0.85, popup = null, popFeat = null;
 
-// 背景: 国土地理院の淡色地図（地理院タイル）。外部の画像を読み込めない環境では表示されず、線だけになる
-const BASE_TILE = "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png";
-let D = null, cur = "food_value_yen_yr", breaks = [], opacity = 0.85, idx = new Map();
-const map = L.map("map", { zoomControl: true, zoomAnimation: false, zoomSnap: 0.25, preferCanvas: true, attributionControl: true }).setView([35.69, 139.45], 10);
-map.attributionControl.setPrefix(false);
-L.tileLayer(BASE_TILE, { maxZoom: 18, minZoom: 5, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（淡色地図）を加工して作成' }).addTo(map);
-
+function rampColor(m, i, n) { const r = R[m.ramp]; return r[Math.min(r.length - 1, Math.round(i * (r.length - 1) / Math.max(1, n - 1)))]; }
 function fmt(v, m) {
   if (v === null || v === undefined) return "–";
-  const x = v / m.div;
-  if (m.scale === "c") return (QUAD[x] || ["", String(x)])[1];
-  if (x === 0) return "0 " + m.unit;
-  const a = Math.abs(x);
+  if (m.scale === "c") return (QUAD[v] || ["", String(v)])[1];
+  if (v === 0) return "0 " + m.unit;
+  const a = Math.abs(v);
   if (a < 0.01) return "0.01未満 " + m.unit;
-  const s = a >= 1000 ? Math.round(x).toLocaleString("ja-JP") : a >= 10 ? x.toFixed(1) : a >= 1 ? x.toFixed(2) : x.toPrecision(2);
+  const s = a >= 1000 ? Math.round(v).toLocaleString("ja-JP") : a >= 10 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : v.toPrecision(2);
   return s + " " + m.unit;
 }
-function quant(arr, p) { const i = Math.min(arr.length - 1, Math.max(0, Math.round(p * (arr.length - 1)))); return arr[i]; }
-function computeBreaks(m) {
-  const vals = D.v[m.key].filter(v => v !== null && v > 0).map(v => v / m.div).sort((a, b) => a - b);
-  if (m.scale === "l") return [0, 0.2, 0.4, 0.6, 0.8, 1.0];
-  if (!vals.length) return [];
-  const ps = [0, 0.25, 0.5, 0.75, 0.9, 0.97];
-  const b = ps.map(p => quant(vals, p));
-  return b.filter((x, i) => i === 0 || x > b[i - 1]);
+function fillColor(m) {
+  if (m.scale === "c") return ["match", ["to-number", ["get", m.key], -1], 3, QUAD[3][0], 2, QUAD[2][0], 1, QUAD[1][0], 0, QUAD[0][0], "rgba(0,0,0,0)"];
+  const b = m.breaks, n = b.length;
+  const step = ["step", ["to-number", ["get", m.key]], rampColor(m, 0, n)];
+  for (let i = 1; i < n; i++) step.push(b[i], rampColor(m, i, n));
+  const zeroTransparent = m.scale !== "l";
+  return ["case", ["!", ["has", m.key]], "rgba(0,0,0,0)", zeroTransparent ? ["<=", ["to-number", ["get", m.key]], 0] : false, "rgba(0,0,0,0)", step];
 }
-function colorFor(v, m) {
-  if (v === null || v === undefined) return null;
-  const x = v / m.div;
-  if (m.scale === "c") return (QUAD[x] || [null])[0];
-  if (x <= 0) return m.scale === "l" ? R[m.ramp][0] : null;
-  const ramp = R[m.ramp];
-  let k = 0; for (let i = 0; i < breaks.length; i++) if (x >= breaks[i]) k = i;
-  return ramp[Math.min(ramp.length - 1, Math.round(k * (ramp.length - 1) / Math.max(1, breaks.length - 1)))];
-}
-
-const Grid = L.Layer.extend({
-  onAdd(m) { this._c = L.DomUtil.create("canvas", "leaflet-zoom-hide"); m.getPanes().overlayPane.appendChild(this._c); m.on("moveend zoomend resize", this.draw, this); this.draw(); },
-  onRemove(m) { L.DomUtil.remove(this._c); m.off("moveend zoomend resize", this.draw, this); },
-  draw() {
-    if (!D) return;
-    const m = this._map, size = m.getSize(), dpr = window.devicePixelRatio || 1, c = this._c;
-    L.DomUtil.setPosition(c, m.containerPointToLayerPoint([0, 0]));
-    c.width = size.x * dpr; c.height = size.y * dpr; c.style.width = size.x + "px"; c.style.height = size.y + "px";
-    const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = opacity;
-    const meta = META[cur], vals = D.v[cur], b = m.getBounds().pad(0.05);
-    for (let i = 0; i < D.lat.length; i++) {
-      const la = D.lat[i], lo = D.lon[i];
-      if (la < b.getSouth() || la > b.getNorth() || lo < b.getWest() || lo > b.getEast()) continue;
-      const col = colorFor(vals[i], meta); if (!col) continue;
-      const p1 = m.latLngToContainerPoint([la + DLAT / 2, lo - DLON / 2]), p2 = m.latLngToContainerPoint([la - DLAT / 2, lo + DLON / 2]);
-      ctx.fillStyle = col; ctx.fillRect(p1.x, p1.y, Math.max(1, p2.x - p1.x + 0.6), Math.max(1, p2.y - p1.y + 0.6));
-    }
-  }
-});
-const grid = new Grid();
-
 function renderLayers() {
   const el = document.getElementById("layers"); el.innerHTML = "";
-  el.style.display = "flex"; el.style.flexDirection = "column"; el.style.gap = "14px";
-  GROUPS.forEach(([g, ls]) => {
-    const box = document.createElement("div"); box.className = "grp";
-    box.innerHTML = `<h2>${g}</h2>`;
-    ls.forEach(l => {
-      const lab = document.createElement("label"); if (l[0] === cur) lab.className = "on";
-      lab.innerHTML = `<input type="radio" name="layer" id="ly_${l[0]}" value="${l[0]}" ${l[0] === cur ? "checked" : ""}><span>${l[1]}</span><span class="tag">${l[2]}</span>`;
-      lab.querySelector("input").addEventListener("change", () => { cur = l[0]; try { localStorage.setItem("tokyo_es_layer", cur); } catch (e) {} update(); });
-      box.appendChild(lab);
-    });
+  GROUPS.forEach(([g, keys]) => {
+    const box = document.createElement("div"); box.className = "grp"; box.innerHTML = `<h2>${g}</h2>`;
+    keys.forEach(k => { const m = META[k]; if (!m) return;
+      const lab = document.createElement("label"); if (k === cur) lab.className = "on";
+      lab.innerHTML = `<input type="radio" name="layer" id="ly_${k}" value="${k}" ${k === cur ? "checked" : ""}><span>${m.name}</span><span class="tag">${m.ncp}</span>`;
+      lab.querySelector("input").addEventListener("change", () => { cur = k; try { localStorage.setItem("es_tokyo_layer", k); } catch (e) {} update(); });
+      box.appendChild(lab); });
     el.appendChild(box);
   });
 }
@@ -246,86 +156,82 @@ function renderLegend() {
   document.getElementById("lgTitle").textContent = `${m.name}（${m.unit}）`;
   document.getElementById("lgMeta").innerHTML = `<span class="pill">${m.ncp}</span><span class="pill">${m.concept}</span>` + (m.time !== "-" ? `<span class="pill${m.time === "1回分" ? " warn" : ""}">${m.time}</span>` : "");
   const lg = document.getElementById("legend"); lg.innerHTML = "";
-  if (m.scale === "c") {
-    [3, 2, 1, 0].forEach(k => { lg.insertAdjacentHTML("beforeend", `<div><span class="sw" style="background:${QUAD[k][0]}"></span><span>${QUAD[k][1]}</span></div>`); });
-  } else {
-    const ramp = R[m.ramp];
-    breaks.forEach((b, i) => {
-      const col = ramp[Math.min(ramp.length - 1, Math.round(i * (ramp.length - 1) / Math.max(1, breaks.length - 1)))];
-      const hi = i < breaks.length - 1 ? breaks[i + 1] : null;
-      const f = x => fmt(x * m.div, m).replace(" " + m.unit, "");
-      lg.insertAdjacentHTML("beforeend", `<div><span class="sw" style="background:${col}"></span><span>${hi === null ? f(b) + " 以上" : f(b) + " 〜 " + f(hi)}</span></div>`);
-    });
+  if (m.scale === "c") { [3, 2, 1, 0].forEach(k => lg.insertAdjacentHTML("beforeend", `<div><span class="sw" style="background:${QUAD[k][0]}"></span><span>${QUAD[k][1]}</span></div>`)); }
+  else {
+    const b = m.breaks, n = b.length;
+    b.forEach((x, i) => { const hi = i < n - 1 ? b[i + 1] : null; const f = v => fmt(v, m).replace(" " + m.unit, "");
+      lg.insertAdjacentHTML("beforeend", `<div><span class="sw" style="background:${rampColor(m, i, n)}"></span><span>${hi === null ? f(x) + " 以上" : f(x) + " 〜 " + f(hi)}</span></div>`); });
     if (m.scale !== "l") lg.insertAdjacentHTML("beforeend", `<div><span class="sw" style="background:transparent"></span><span>色なし = 0 または値なし</span></div>`);
   }
   document.getElementById("lgNote").textContent = m.note;
 }
 function update() {
   document.querySelectorAll(".grp label").forEach(l => l.classList.toggle("on", l.querySelector("input").value === cur));
-  breaks = computeBreaks(META[cur]); renderLegend(); grid.draw();
-  if (popCell !== null && map.hasLayer(popup)) openPopup(popCell);
+  const fc = fillColor(META[cur]);
+  UNITS.forEach(([id]) => { map.setPaintProperty("f_" + id, "fill-color", fc); map.setPaintProperty("f_" + id, "fill-opacity", opacity); });
+  renderLegend();
+  if (popup && popFeat) openPopup(popFeat, popup.getLngLat());
 }
-function showCell(i) {
-  const rows = GROUPS.flatMap(([g, ls]) => ls.map(l => `<tr><td>${l[1]} <span class="tag">${l[2]}</span></td><td>${fmt(D.v[l[0]] ? D.v[l[0]][i] : null, META[l[0]])}</td></tr>`)).join("");
-  document.getElementById("infoHint").textContent = `メッシュコード ${D.mesh[i]}（中心 ${D.lat[i].toFixed(4)}, ${D.lon[i].toFixed(4)}）`;
+function unitName(f) { const u = UNITS.find(x => "f_" + x[0] === f.layer.id); return u ? u[1] : ""; }
+function cellLabel(f) { return f.properties.mesh ? `メッシュコード ${f.properties.mesh}` : (f.properties.h3 ? `H3 ${f.properties.h3}` : ""); }
+function showAll(f) {
+  const rows = GROUPS.flatMap(([g, ks]) => ks.map(k => META[k] ? `<tr><td>${META[k].name} <span class="tag">${META[k].ncp}</span></td><td>${fmt(f.properties[k], META[k])}</td></tr>` : "")).join("");
+  document.getElementById("infoHint").textContent = `${unitName(f)}・${cellLabel(f)}`;
   document.getElementById("infoBody").innerHTML = `<table>${rows}</table>`;
 }
-function cellAt(latlng) {
-  const k = Math.floor(latlng.lat / DLAT) + "_" + Math.floor(latlng.lng / DLON);
-  return idx.has(k) ? idx.get(k) : null;
-}
-let popCell = null;
-const popup = L.popup({ maxWidth: 300, autoPanPadding: [20, 20] });
-function popupHtml(i) {
-  const m = META[cur];
-  const pills = `${m.ncp}・${m.concept}` + (m.time !== "-" ? `・${m.time}` : "");
-  return `<div class="pp-name">${m.name}</div><div class="pp-val">${fmt(D.v[cur][i], m)}</div>` +
-    `<div class="pp-sub">${pills}</div><div class="pp-sub">メッシュコード ${D.mesh[i]}</div>` +
+function openPopup(f, lngLat) {
+  const m = META[cur]; popFeat = f;
+  const html = `<div class="pp-name">${m.name}</div><div class="pp-val">${fmt(f.properties[cur], m)}</div>` +
+    `<div class="pp-sub">${m.ncp}・${m.concept}${m.time !== "-" ? "・" + m.time : ""}</div><div class="pp-sub">${unitName(f)}・${cellLabel(f)}</div>` +
     `<button type="button" class="pp-btn" id="ppAll">このセルの全レイヤーを左に表示</button>`;
+  if (!popup) { popup = new maplibregl.Popup({ maxWidth: "300px" }); popup.on("close", () => { popFeat = null; }); }
+  popup.setLngLat(lngLat).setHTML(html).addTo(map);
+  const b = document.getElementById("ppAll"); if (b) b.addEventListener("click", () => { showAll(f); document.getElementById("info").scrollIntoView({ behavior: "smooth", block: "nearest" }); });
 }
-function openPopup(i) {
-  popCell = i;
-  popup.setLatLng([D.lat[i], D.lon[i]]).setContent(popupHtml(i)).openOn(map);
-  const b = document.getElementById("ppAll");
-  if (b) b.addEventListener("click", () => { showCell(i); document.getElementById("info").scrollIntoView({ behavior: "smooth", block: "nearest" }); });
-}
-map.on("popupclose", () => { popCell = null; });
-map.on("click", e => {
-  if (!D) return;
-  const i = cellAt(e.latlng);
-  if (i !== null) { openPopup(i); showCell(i); }
-  else { map.closePopup(); document.getElementById("infoHint").textContent = "このセルには値がありません（行政界の外、または対象外）。"; document.getElementById("infoBody").innerHTML = ""; }
+
+const protocol = new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles", protocol.tile);
+const map = new maplibregl.Map({
+  container: "map", center: [139.45, 35.69], zoom: 9, minZoom: 5, maxZoom: 16, attributionControl: { compact: true },
+  style: { version: 8, sources: { gsi: { type: "raster", tiles: ["https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 18,
+    attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（淡色地図）を加工して作成' } },
+    layers: [{ id: "gsi", type: "raster", source: "gsi" }] }
 });
-// マウスを置いたセルの、表示中のレイヤーの値を小さく出す
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+const hint = document.getElementById("zoomhint");
+function setHint() { const z = map.getZoom(); const u = UNITS.find(x => z >= x[2] && z < x[3]) || UNITS[0]; hint.textContent = "表示単位: " + u[1]; }
+map.on("zoom", setHint);
+
+fetch("layers.json").then(r => r.json()).then(js => {
+  js.layers.forEach(l => META[l.key] = l);
+  try { const s = localStorage.getItem("es_tokyo_layer"); if (s && META[s]) cur = s; } catch (e) {}
+  renderLayers();
+  const start = () => {
+    map.addSource("es", { type: "vector", url: "pmtiles://" + new URL(PMT, location.href).href });
+    UNITS.forEach(([id, , z0, z1]) => map.addLayer({ id: "f_" + id, type: "fill", source: "es", "source-layer": id, minzoom: z0, maxzoom: z1, paint: { "fill-color": fillColor(META[cur]), "fill-opacity": opacity } }));
+    map.addLayer({ id: "admin", type: "line", source: "es", "source-layer": "admin", paint: { "line-color": "#333", "line-width": 0.6, "line-opacity": 0.6 } });
+    const b = js.bounds; map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 20, duration: 0 });
+    setHint(); renderLegend(); document.getElementById("status").remove();
+  };
+  if (map.isStyleLoaded()) start(); else map.once("load", start);
+}).catch(err => { document.getElementById("status").textContent = "データを読み込めませんでした（" + err.message + "）。再読み込みしてください。"; });
+
+const FL = UNITS.map(u => "f_" + u[0]);
 const ro = document.getElementById("readout");
-let roPending = null;
 map.on("mousemove", e => {
-  if (!D) return;
-  roPending = e;
-  requestAnimationFrame(() => {
-    if (!roPending) return;
-    const ev = roPending; roPending = null;
-    const i = cellAt(ev.latlng);
-    if (i === null) { ro.style.display = "none"; return; }
-    ro.textContent = `${META[cur].name}: ${fmt(D.v[cur][i], META[cur])}`;
-    ro.style.left = (ev.containerPoint.x + 14) + "px"; ro.style.top = (ev.containerPoint.y + 12) + "px"; ro.style.display = "block";
-  });
+  if (!META[cur] || !map.getLayer(FL[0])) return;
+  const f = map.queryRenderedFeatures(e.point, { layers: FL })[0];
+  map.getCanvas().style.cursor = f ? "pointer" : "";
+  if (!f) { ro.style.display = "none"; return; }
+  ro.textContent = `${META[cur].name}: ${fmt(f.properties[cur], META[cur])}`;
+  ro.style.left = (e.point.x + 14) + "px"; ro.style.top = (e.point.y + 12) + "px"; ro.style.display = "block";
 });
 map.on("mouseout", () => { ro.style.display = "none"; });
-document.getElementById("op").addEventListener("input", e => { opacity = +e.target.value; grid.draw(); });
-
-try { const s = localStorage.getItem("tokyo_es_layer"); if (s && META[s]) cur = s; } catch (e) {}
-renderLayers();
-Promise.all([fetch("data.json").then(r => r.json()), fetch("admin.json").then(r => r.json())]).then(([d, adm]) => {
-  D = d;
-  D.lat.forEach((la, i) => idx.set(Math.floor(la / DLAT) + "_" + Math.floor(D.lon[i] / DLON), i));
-  grid.addTo(map);
-  const style = () => ({ color: getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#333", weight: 0.6, opacity: 0.55, fill: false });
-  const al = L.geoJSON(adm, { style, interactive: false }).addTo(map);
-  map.fitBounds(L.latLngBounds(D.lat.map((la, i) => [la, D.lon[i]])), { padding: [10, 10] });
-  document.getElementById("status").remove();
-  update();
-}).catch(err => { document.getElementById("status").textContent = "データを読み込めませんでした（" + err.message + "）。ページを再読み込みしてください。"; });
+map.on("click", e => {
+  if (!map.getLayer(FL[0])) return;
+  const f = map.queryRenderedFeatures(e.point, { layers: FL })[0];
+  if (f) { openPopup(f, e.lngLat); showAll(f); }
+});
+document.getElementById("op").addEventListener("input", e => { opacity = +e.target.value; if (map.getLayer(FL[0])) FL.forEach(id => map.setPaintProperty(id, "fill-opacity", opacity)); });
 </script>
 </body>
 </html>

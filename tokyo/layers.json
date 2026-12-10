@@ -1,0 +1,385 @@
+{
+ "region": "tokyo",
+ "name": "東京都本土",
+ "bounds": [
+  138.94063,
+  35.5,
+  139.91875,
+  35.9
+ ],
+ "n_cells": 28130,
+ "layers": [
+  {
+   "key": "food",
+   "name": "食料",
+   "ncp": "NCP12",
+   "kind": "ext",
+   "unit": "万円/年/ha",
+   "concept": "市場価格（農業産出額）",
+   "time": "年あたり",
+   "ramp": "green",
+   "scale": "q",
+   "note": "市区町村の農業産出額を耕地の面積で配分した値。",
+   "breaks": [
+    1.86e-05,
+    2.97,
+    11.1,
+    35.8,
+    87.8,
+    186.0
+   ]
+  },
+  {
+   "key": "timber",
+   "name": "材料（立木）",
+   "ncp": "NCP13",
+   "kind": "ext",
+   "unit": "万円/年/ha",
+   "concept": "市場価格（山元立木価格）",
+   "time": "年あたり",
+   "ramp": "green",
+   "scale": "q",
+   "note": "試算。素材生産量の実績との比は0.70倍（東京）。",
+   "breaks": [
+    7.67e-15,
+    0.0114,
+    0.0751,
+    0.218,
+    0.4,
+    0.504
+   ]
+  },
+  {
+   "key": "carbon",
+   "name": "炭素フロー",
+   "ncp": "NCP4",
+   "kind": "ext",
+   "unit": "万円/年/ha",
+   "concept": "外部費用（SCC 11,845円/tC）",
+   "time": "年あたり",
+   "ramp": "teal",
+   "scale": "q",
+   "note": "森林の年の純吸収×社会的費用。係数は仮置き。",
+   "breaks": [
+    1.94e-13,
+    0.0329,
+    0.514,
+    1.04,
+    1.06
+   ]
+  },
+  {
+   "key": "fl_res",
+   "name": "洪水被害額・居住用",
+   "ncp": "NCP9",
+   "kind": "ext",
+   "unit": "万円/ha",
+   "concept": "被害額",
+   "time": "1回分",
+   "ramp": "red",
+   "scale": "q",
+   "note": "想定最大規模・中。家屋・家庭用品のみ。河川ごとの最大の合算。",
+   "breaks": [
+    7.57e-09,
+    329.0,
+    2880.0,
+    12700.0,
+    44600.0,
+    95600.0
+   ]
+  },
+  {
+   "key": "fl_biz",
+   "name": "洪水被害額・事業所",
+   "ncp": "NCP9",
+   "kind": "ext",
+   "unit": "万円/ha",
+   "concept": "被害額",
+   "time": "1回分",
+   "ramp": "red",
+   "scale": "q",
+   "note": "想定最大規模・中。償却・在庫資産のみ。居住用と足して見せない。",
+   "breaks": [
+    8.27e-14,
+    50.4,
+    536.0,
+    3160.0,
+    12900.0,
+    40100.0
+   ]
+  },
+  {
+   "key": "fl_ead",
+   "name": "洪水の年平均被害額・居住用",
+   "ncp": "NCP9",
+   "kind": "ext",
+   "unit": "万円/年/ha",
+   "concept": "被害額（期待年）",
+   "time": "年あたり",
+   "ramp": "orange",
+   "scale": "q",
+   "note": "部分値。荒川・利根川本川・江戸川と県管理河川は元データにない。",
+   "breaks": [
+    1.95e-06,
+    23.0,
+    190.0,
+    845.0,
+    1790.0,
+    4750.0
+   ]
+  },
+  {
+   "key": "hq",
+   "name": "生息地質",
+   "ncp": "NCP1",
+   "kind": "int",
+   "unit": "0〜1",
+   "concept": "指数（InVEST HQ）",
+   "time": "-",
+   "ramp": "green",
+   "scale": "l",
+   "note": "脅威からの距離にもとづく相対値。",
+   "breaks": [
+    0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0
+   ]
+  },
+  {
+   "key": "poll",
+   "name": "送粉者の豊富さ",
+   "ncp": "NCP2",
+   "kind": "int",
+   "unit": "指数",
+   "concept": "指数（InVEST Pollination）",
+   "time": "-",
+   "ramp": "orange",
+   "scale": "q",
+   "note": "ハチ相の実測とは照合していない。",
+   "breaks": [
+    2.03e-05,
+    0.0135,
+    0.0277,
+    0.189,
+    0.257,
+    0.281
+   ]
+  },
+  {
+   "key": "cool",
+   "name": "冷却量（夜間版）",
+   "ncp": "NCP4",
+   "kind": "int",
+   "unit": "℃",
+   "concept": "物量（InVEST Urban Cooling）",
+   "time": "-",
+   "ramp": "blue",
+   "scale": "q",
+   "note": "相対で読む。",
+   "breaks": [
+    0.0062,
+    0.0695,
+    0.218,
+    1.83,
+    1.91,
+    1.94
+   ]
+  },
+  {
+   "key": "infil",
+   "name": "雨水の浸透・保持割合",
+   "ncp": "NCP6",
+   "kind": "int",
+   "unit": "0〜1",
+   "concept": "指数（1−直接流出/降水）",
+   "time": "-",
+   "ramp": "blue",
+   "scale": "l",
+   "note": "洪水緩和寄りの指標。",
+   "breaks": [
+    0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0
+   ]
+  },
+  {
+   "key": "nexp",
+   "name": "窒素の河道到達量（負荷）",
+   "ncp": "NCP7",
+   "kind": "ext",
+   "unit": "kg/年/ha",
+   "concept": "物量（InVEST NDR）",
+   "time": "年あたり",
+   "ramp": "purple",
+   "scale": "q",
+   "note": "負荷なので小さいほど調節が効いている。負荷原単位は仮置き。",
+   "breaks": [
+    0.00134,
+    1.39,
+    53.6,
+    76.6,
+    88.7,
+    102.0
+   ]
+  },
+  {
+   "key": "sed",
+   "name": "土砂の流出量（負荷）",
+   "ncp": "NCP8",
+   "kind": "ext",
+   "unit": "t/年/ha",
+   "concept": "物量（InVEST SDR）",
+   "time": "年あたり",
+   "ramp": "brown",
+   "scale": "q",
+   "note": "負荷なので小さいほど保持が効いている。絶対量は引用しない。",
+   "breaks": [
+    8.89e-06,
+    0.214,
+    0.89,
+    3.3,
+    7.07,
+    33.5
+   ]
+  },
+  {
+   "key": "pest",
+   "name": "農地周囲の自然植生割合",
+   "ncp": "NCP10",
+   "kind": "int",
+   "unit": "0〜1",
+   "concept": "指数（代理指標）",
+   "time": "-",
+   "ramp": "green",
+   "scale": "l",
+   "note": "妥当性は未検証。",
+   "breaks": [
+    0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0
+   ]
+  },
+  {
+   "key": "rl",
+   "name": "レッドリスト種のスコア",
+   "ncp": "NCP14",
+   "kind": "int",
+   "unit": "スコア",
+   "concept": "指数（環境省RL×GBIF）",
+   "time": "-",
+   "ramp": "purple",
+   "scale": "q",
+   "note": "観察努力と相関する。1kmメッシュの値。",
+   "breaks": [
+    1.0,
+    3.0,
+    5.0,
+    9.0,
+    15.0,
+    23.0
+   ]
+  },
+  {
+   "key": "green",
+   "name": "緑地アクセス（450m以内）",
+   "ncp": "NCP16",
+   "kind": "int",
+   "unit": "0〜1",
+   "concept": "指数（土地被覆の緑地×距離）",
+   "time": "-",
+   "ramp": "green",
+   "scale": "l",
+   "note": "2ha以上の緑地から450m以内の割合。",
+   "breaks": [
+    0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0
+   ]
+  },
+  {
+   "key": "expo",
+   "name": "ハザードの曝露人口",
+   "ncp": "NCP9",
+   "kind": "ext",
+   "unit": "人/ha",
+   "concept": "物量（洪水・土砂・津波）",
+   "time": "-",
+   "ramp": "red",
+   "scale": "q",
+   "note": "いずれかのハザード区域内の人口。",
+   "breaks": [
+    1.22e-10,
+    2.88,
+    18.7,
+    57.6,
+    121.0,
+    202.0
+   ]
+  },
+  {
+   "key": "quad",
+   "name": "優先度の象限（等重み）",
+   "ncp": "統合",
+   "kind": "cat",
+   "unit": "区分",
+   "concept": "順位（地域内の相対）",
+   "time": "-",
+   "ramp": "cat",
+   "scale": "c",
+   "note": "等重みは規範的な選択の一例。",
+   "breaks": []
+  },
+  {
+   "key": "supply",
+   "name": "供給指数（等重み）",
+   "ncp": "統合",
+   "kind": "int",
+   "unit": "0〜1",
+   "concept": "順位（地域内の相対）",
+   "time": "-",
+   "ramp": "teal",
+   "scale": "l",
+   "note": "NCP別の地域内順位の加重平均。",
+   "breaks": [
+    0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0
+   ]
+  },
+  {
+   "key": "pop",
+   "name": "人口（2020年）",
+   "ncp": "基盤",
+   "kind": "ext",
+   "unit": "人/ha",
+   "concept": "物量（国勢調査）",
+   "time": "2020年",
+   "ramp": "grey",
+   "scale": "q",
+   "note": "500mメッシュを市街地の割合で按分。",
+   "breaks": [
+    7.25e-09,
+    23.7,
+    87.3,
+    157.0,
+    227.0,
+    304.0
+   ]
+  }
+ ]
+}
