@@ -27,8 +27,8 @@
 :root[data-theme="dark"] { --bg: #151a17; --panel: #1c2320; --ink: #e6ebe7; --muted: #9aa69f; --line: #2f3833; --accent: #7cc4a0; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.75; }
-.wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 28px; }
-.prose { max-width: 70ch; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 28px; }
+.prose { max-width: none; } /* 本文と表の幅をそろえる */
 h1 { font-family: var(--font-display); font-size: 26px; margin: 0; text-wrap: balance; }
 h2 { font-family: var(--font-display); font-size: 19px; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); text-wrap: balance; }
 h3 { font-family: var(--font-display); font-size: 15.5px; margin: 16px 0 4px; }

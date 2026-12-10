@@ -65,6 +65,14 @@ h1 { font-family: var(--font-display); font-size: 20px; margin: 0; text-wrap: ba
 #map { height: 100%; background: var(--map-bg); }
 .leaflet-container { background: var(--map-bg); font-family: var(--font-body); }
 .leaflet-tooltip { font-family: var(--font-body); font-size: 12px; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); }
+.leaflet-popup-content { margin: 10px 14px; font-family: var(--font-body); font-size: 13px; line-height: 1.5; min-width: 220px; }
+.pp-name { font-weight: 700; font-family: var(--font-display); }
+.pp-val { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0 4px; }
+.pp-sub { color: var(--muted); font-size: 11.5px; }
+.pp-btn { margin-top: 6px; font: inherit; font-size: 12px; color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 5px; padding: 2px 10px; cursor: pointer; }
+.pp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.readout { position: absolute; z-index: 600; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 12px; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgba(0,0,0,.12); white-space: nowrap; display: none; }
 footer { font-size: 11px; color: var(--muted); }
 a.link { color: var(--accent); font-weight: 500; }
 a.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -97,7 +105,7 @@ footer p { margin: 0 0 4px; }
     </div>
     <div class="card" id="info">
       <h3>セルの値</h3>
-      <p class="note" id="infoHint">地図のセルをクリックすると、そのセルの全レイヤーの値が出ます。</p>
+      <p class="note" id="infoHint">地図の上にマウスを置くと、表示中のレイヤーの値が出ます。クリックするとポップアップで値を表示し、そこから全レイヤーの値をここに出せます。</p>
       <div id="infoBody"></div>
     </div>
     <footer>
@@ -108,6 +116,7 @@ footer p { margin: 0 0 4px; }
   <div class="mapwrap">
     <div id="map" role="region" aria-label="東京都の250mメッシュ地図"></div>
     <div class="status" id="status">データを読み込み中…</div>
+    <div class="readout" id="readout" aria-hidden="true"></div>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -254,18 +263,55 @@ function renderLegend() {
 function update() {
   document.querySelectorAll(".grp label").forEach(l => l.classList.toggle("on", l.querySelector("input").value === cur));
   breaks = computeBreaks(META[cur]); renderLegend(); grid.draw();
+  if (popCell !== null && map.hasLayer(popup)) openPopup(popCell);
 }
 function showCell(i) {
   const rows = GROUPS.flatMap(([g, ls]) => ls.map(l => `<tr><td>${l[1]} <span class="tag">${l[2]}</span></td><td>${fmt(D.v[l[0]] ? D.v[l[0]][i] : null, META[l[0]])}</td></tr>`)).join("");
   document.getElementById("infoHint").textContent = `メッシュコード ${D.mesh[i]}（中心 ${D.lat[i].toFixed(4)}, ${D.lon[i].toFixed(4)}）`;
   document.getElementById("infoBody").innerHTML = `<table>${rows}</table>`;
 }
+function cellAt(latlng) {
+  const k = Math.floor(latlng.lat / DLAT) + "_" + Math.floor(latlng.lng / DLON);
+  return idx.has(k) ? idx.get(k) : null;
+}
+let popCell = null;
+const popup = L.popup({ maxWidth: 300, autoPanPadding: [20, 20] });
+function popupHtml(i) {
+  const m = META[cur];
+  const pills = `${m.ncp}・${m.concept}` + (m.time !== "-" ? `・${m.time}` : "");
+  return `<div class="pp-name">${m.name}</div><div class="pp-val">${fmt(D.v[cur][i], m)}</div>` +
+    `<div class="pp-sub">${pills}</div><div class="pp-sub">メッシュコード ${D.mesh[i]}</div>` +
+    `<button type="button" class="pp-btn" id="ppAll">このセルの全レイヤーを左に表示</button>`;
+}
+function openPopup(i) {
+  popCell = i;
+  popup.setLatLng([D.lat[i], D.lon[i]]).setContent(popupHtml(i)).openOn(map);
+  const b = document.getElementById("ppAll");
+  if (b) b.addEventListener("click", () => { showCell(i); document.getElementById("info").scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+}
+map.on("popupclose", () => { popCell = null; });
 map.on("click", e => {
   if (!D) return;
-  const k = Math.floor(e.latlng.lat / DLAT) + "_" + Math.floor(e.latlng.lng / DLON);
-  if (idx.has(k)) showCell(idx.get(k));
-  else { document.getElementById("infoHint").textContent = "このセルには値がありません（行政界の外、または対象外）。"; document.getElementById("infoBody").innerHTML = ""; }
+  const i = cellAt(e.latlng);
+  if (i !== null) { openPopup(i); showCell(i); }
+  else { map.closePopup(); document.getElementById("infoHint").textContent = "このセルには値がありません（行政界の外、または対象外）。"; document.getElementById("infoBody").innerHTML = ""; }
 });
+// マウスを置いたセルの、表示中のレイヤーの値を小さく出す
+const ro = document.getElementById("readout");
+let roPending = null;
+map.on("mousemove", e => {
+  if (!D) return;
+  roPending = e;
+  requestAnimationFrame(() => {
+    if (!roPending) return;
+    const ev = roPending; roPending = null;
+    const i = cellAt(ev.latlng);
+    if (i === null) { ro.style.display = "none"; return; }
+    ro.textContent = `${META[cur].name}: ${fmt(D.v[cur][i], META[cur])}`;
+    ro.style.left = (ev.containerPoint.x + 14) + "px"; ro.style.top = (ev.containerPoint.y + 12) + "px"; ro.style.display = "block";
+  });
+});
+map.on("mouseout", () => { ro.style.display = "none"; });
 document.getElementById("op").addEventListener("input", e => { opacity = +e.target.value; grid.draw(); });
 
 try { const s = localStorage.getItem("tokyo_es_layer"); if (s && META[s]) cur = s; } catch (e) {}
